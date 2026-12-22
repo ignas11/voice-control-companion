@@ -32,3 +32,4 @@ use the editor.
 ## App architecture
 - Use TanStack Start file-based routing and client-side Web Speech/Web Audio for the web prototype; operating-system control is outside the browser's scope.
 - Keep command matching and playback transitions in a client-safe module so all input paths use the same tested rules.
+- Keep the Windows companion sources in `windows/` and package them as a fixed download; its loopback endpoint must require the per-run pairing token and allow only defined media actions so web recognition can control Windows without exposing an unauthenticated system-control API.

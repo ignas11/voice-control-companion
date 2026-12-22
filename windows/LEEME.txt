@@ -1,0 +1,23 @@
+VOX - PRIMER AYUDANTE PARA WINDOWS
+==================================
+
+Que hace:
+- Sube y baja el volumen general de Windows en pasos del 10 %.
+- Silencia y reactiva el sonido general.
+- Envia la tecla multimedia de reproducir/pausar a la aplicacion que este usando Windows.
+- No controla juegos ni simula salir de ellos.
+
+Como empezar:
+1. Extrae todos los archivos del ZIP en una carpeta.
+2. Abre Iniciar-Vox.cmd.
+3. Deja abierta la ventana que aparece.
+4. Copia la clave larga que muestra esa ventana.
+5. En Vox, abierto en Google Chrome en la misma computadora, entra en Windows.
+6. Pega la clave y toca Conectar con Windows.
+
+La clave cambia cada vez que reinicias el ayudante. No la compartas.
+El ayudante solo acepta conexiones de 127.0.0.1 y exige esa clave.
+No necesitas abrir puertos del firewall ni dar acceso desde otras computadoras.
+
+Para terminar, cierra la ventana del ayudante o desactiva el microfono y cierra Vox.
+Esta es una primera version de prueba, no un instalador definitivo.
