@@ -1,4 +1,4 @@
-import { microphoneConstraints } from '@/lib/microphone';
+import { microphoneConstraints, setMicrophoneMonitoring } from '@/lib/microphone';
 import { useEffect, useRef, useState } from 'react';
 import { Mic, Square, RefreshCw } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -7,10 +7,12 @@ export function MicrophoneSettings({ selected, onSelect, onTestStart }: { select
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [busy, setBusy] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [monitoring, setMonitoring] = useState(false);
   const [level, setLevel] = useState(0);
   const [notice, setNotice] = useState('Permití el acceso para ver los nombres de tus micrófonos.');
   const [recordingUrl, setRecordingUrl] = useState('');
-  const session = useRef<{ stream: MediaStream; context: AudioContext; recorder: MediaRecorder | null; frame: number; timer: ReturnType<typeof setTimeout> | null } | null>(null);
+  const session = useRef<{ stream: MediaStream; context: AudioContext; monitor: GainNode; recorder: MediaRecorder | null; frame: number; timer: ReturnType<typeof setTimeout> | null } | null>(null);
+  const monitoringEnabled = useRef(false);
   const generation = useRef(0);
   const url = useRef('');
   const mounted = useRef(true);
@@ -19,6 +21,8 @@ export function MicrophoneSettings({ selected, onSelect, onTestStart }: { select
     generation.current++;
     const current = session.current; session.current = null;
     if (current) {
+      setMicrophoneMonitoring(current.monitor.gain, false);
+      current.monitor.disconnect();
       cancelAnimationFrame(current.frame);
       if (current.timer) clearTimeout(current.timer);
       if (current.recorder && current.recorder.state !== 'inactive') {
@@ -69,9 +73,11 @@ export function MicrophoneSettings({ selected, onSelect, onTestStart }: { select
       context = new AudioContext(); await context.resume();
       if (!mounted.current || token !== generation.current) { stream.getTracks().forEach(track => track.stop()); void context.close(); return; }
       const source = context.createMediaStreamSource(stream); const analyser = context.createAnalyser(); analyser.fftSize = 1024; source.connect(analyser);
+      const monitor = context.createGain(); setMicrophoneMonitoring(monitor.gain, monitoringEnabled.current);
+      source.connect(monitor); monitor.connect(context.destination);
       const data = new Float32Array(analyser.fftSize);
       const recorder = typeof MediaRecorder === 'undefined' ? null : new MediaRecorder(stream);
-      const current = { stream, context, recorder, frame: 0, timer: null as ReturnType<typeof setTimeout> | null }; session.current = current;
+      const current = { stream, context, monitor, recorder, frame: 0, timer: null as ReturnType<typeof setTimeout> | null }; session.current = current;
       const chunks: Blob[] = [];
       if (recorder) {
         recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
@@ -105,6 +111,13 @@ export function MicrophoneSettings({ selected, onSelect, onTestStart }: { select
       <SelectContent><SelectItem value="default">Predeterminado del sistema</SelectItem>{devices.map((device, i) => <SelectItem key={device.deviceId} value={device.deviceId}>{device.label || `Micrófono ${i + 1}`}</SelectItem>)}</SelectContent>
     </Select>
     <button className="mic-refresh" disabled={busy || testing} onClick={() => void requestAccess()}><RefreshCw size={14} />Permitir acceso y actualizar lista</button>
+    <label className="mic-live-choice"><input type="checkbox" checked={monitoring} onChange={event => {
+      const enabled = event.target.checked;
+      monitoringEnabled.current = enabled; setMonitoring(enabled);
+      if (session.current) setMicrophoneMonitoring(session.current.monitor.gain, enabled);
+    }} />Escucharme en vivo</label>
+    <p className="mic-limit">Usá auriculares antes de activarlo para evitar eco o acoples. Durante la prueba vas a escuchar el micrófono elegido a volumen bajo; puede haber un pequeño retraso. Se apaga al detener la prueba o cerrar esta ventana.</p>
+    {testing && monitoring && <p role="status">Escucha en vivo activa. Hablá para escuchar cómo te capta el micrófono.</p>}
     <div className="mic-meter-heading"><span>Nivel de entrada</span><span>{level}%</span></div>
     <div className="mic-meter" role="meter" aria-label="Nivel de entrada del micrófono" aria-valuemin={0} aria-valuemax={100} aria-valuenow={level}><span style={{ width: `${level}%` }} /></div>
     <p role="status">{notice}</p>

@@ -1,7 +1,7 @@
 export type Recognition = { lang: string; continuous: boolean; interimResults: boolean; onstart: (() => void) | null; onend: (() => void) | null; onerror: ((event: { error: string }) => void) | null; onresult: ((event: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; [key: number]: { transcript: string } }> }) => void) | null; start: () => void; abort: () => void };
 export const connectionTimeout = 10_000;
 export const connectionTimeoutMessage = 'El micrófono no respondió. Permití el acceso en los permisos del sitio y volvé a intentar. Si estás en la vista previa, abrí la app en otra pestaña de Chrome o Edge.';
-export function createVoiceSession(instance: Recognition, callbacks: { state: (state: 'starting' | 'listening' | 'idle') => void; message: (message: string) => void; phrase: (phrase: string) => void }) {
+export function createVoiceSession(instance: Recognition, callbacks: { state: (state: 'starting' | 'listening' | 'idle') => void; message: (message: string) => void; phrase: (phrase: string) => void; failed?: () => void }) {
   let stopped = false;
   let active = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -12,7 +12,7 @@ export function createVoiceSession(instance: Recognition, callbacks: { state: (s
     try { instance.abort(); } catch { /* El navegador puede haber cerrado la sesión. */ }
     callbacks.state('idle');
   }
-  function fail(message: string) { stop(); callbacks.message(message); }
+  function fail(message: string) { stop(); callbacks.message(message); callbacks.failed?.(); }
   function start() {
     if (stopped) return;
     active = false; callbacks.state('starting'); clearTimer();
@@ -33,6 +33,6 @@ export function createVoiceSession(instance: Recognition, callbacks: { state: (s
       : event.error === 'network' ? 'Falló la conexión del reconocimiento de voz. Revisá internet y volvé a intentar en Chrome o Edge.'
       : 'El reconocimiento no está disponible. Volvé a activar el micrófono en Chrome o Edge.');
   };
-  instance.onend = () => { if (stopped) return; if (active) start(); else fail(connectionTimeoutMessage); };
+  instance.onend = () => { if (stopped) return; if (active) start(); else fail('El reconocimiento se cerró antes de empezar a escuchar. Probá el micrófono en Configuración: si ahí escuchás tu voz, la captura funciona y lo que falla es el reconocimiento. Abrí la app en otra pestaña de Chrome o Edge y volvé a intentar.'); };
   return { start, stop };
 }

@@ -3,7 +3,7 @@ import { connectionTimeout, connectionTimeoutMessage, createVoiceSession, type R
 function setup() {
   vi.useFakeTimers();
   const instance: Recognition = { lang: 'es-AR', continuous: true, interimResults: false, onstart: null, onend: null, onerror: null, onresult: null, start: vi.fn(), abort: vi.fn() };
-  const callbacks = { state: vi.fn(), message: vi.fn(), phrase: vi.fn() };
+  const callbacks = { state: vi.fn(), message: vi.fn(), phrase: vi.fn(), failed: vi.fn() };
   const session = createVoiceSession(instance, callbacks); session.start();
   return { instance, callbacks, session };
 }
@@ -25,6 +25,8 @@ describe('conexión del micrófono', () => {
   it('no reintenta indefinidamente cuando termina sin conectarse', () => {
     const { instance, callbacks } = setup(); instance.onend?.();
     expect(instance.start).toHaveBeenCalledOnce(); expect(callbacks.state).toHaveBeenLastCalledWith('idle');
+    expect(callbacks.failed).toHaveBeenCalledOnce();
+    expect(callbacks.message).toHaveBeenLastCalledWith(expect.stringContaining('El reconocimiento se cerró antes de empezar a escuchar.'));
   });
   it.each(['not-allowed', 'service-not-allowed', 'network', 'audio-capture'])('libera el botón cuando ocurre %s', error => {
     const { instance, callbacks } = setup(); instance.onerror?.({ error });

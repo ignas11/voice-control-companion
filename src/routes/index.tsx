@@ -19,6 +19,7 @@ function Index() {
   const [supported, setSupported] = useState(false);
   const [listening, setListening] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [voiceFailed, setVoiceFailed] = useState(false);
   const [message, setMessage] = useState('Activá el micrófono y decí tu primer comando.');
   const [playback, setPlayback] = useState<Playback>({ playing: false, volume: 50, muted: false });
   const [history, setHistory] = useState<{ phrase: string; label: string; time: string }[]>([]);
@@ -57,6 +58,7 @@ function Index() {
     else setMessage(`No reconocí «${phrase}». Probá uno de los comandos de abajo.`);
   }
   function toggleMic() {
+    setVoiceFailed(false);
     if (listening || starting) { session.current?.stop(); session.current = null; setMessage('Micrófono desactivado. Podés volver a activarlo cuando quieras.'); return; }
     const w = window as VoiceWindow; const Constructor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (!Constructor) { setMessage('Este navegador no permite reconocimiento de voz. Probá en Chrome o Edge para Windows.'); return; }
@@ -65,7 +67,7 @@ function Index() {
       const instance = new Constructor(); instance.lang = languages[language].locale; instance.continuous = true; instance.interimResults = false;
       session.current = createVoiceSession(instance, {
         state: state => { setStarting(state === 'starting'); setListening(state === 'listening'); },
-        message: setMessage, phrase: process,
+        message: setMessage, phrase: process, failed: () => setVoiceFailed(true),
       });
       setMessage('Permití el acceso al micrófono en tu navegador. Si no aparece el permiso, revisá los permisos del sitio.');
       session.current.start();
@@ -96,7 +98,7 @@ function Index() {
           <div className="page-heading"><div><div className="eyebrow">MENOS TECLADO. MÁS COMODIDAD.</div><h1>Tu voz tiene el control<span>.</span></h1><p>Ponete cómodo. Nosotros escuchamos.</p></div>{languagePicker}</div>
           <section className={`voice-card ${listening ? 'is-listening' : ''}`} aria-label="Control del micrófono">
             <div className="voice-top"><span className="voice-tag"><span />{listening ? 'ESCUCHA ACTIVADA' : 'LISTO CUANDO VOS ESTÉS'}</span><span className="voice-version">CONTROL POR VOZ <AudioLines size={15} /></span></div>
-            <div className="voice-center"><div className="mic-orbit"><div className="mic-core">{listening ? <Mic size={36} /> : <MicOff size={33} />}</div></div><h2>{starting ? 'Conectando micrófono…' : listening ? 'Te estamos escuchando.' : 'Todo empieza con tu voz.'}</h2><p>{listening ? `Probá decir «${commands[0]?.phrases[language][0]}».` : 'Activá el micrófono. Decí un comando. Así de simple.'}</p><button className="mic-button" disabled={!ready} onClick={() => void toggleMic()}>{listening ? <MicOff size={17} /> : <Mic size={17} />}{starting ? 'Cancelar conexión' : listening ? 'Desactivar micrófono' : 'Activar micrófono'}</button><span className="permission-note"><ShieldCheck size={13} />Vos decidís cuándo te escuchamos.</span></div>
+            <div className="voice-center"><div className="mic-orbit"><div className="mic-core">{listening ? <Mic size={36} /> : <MicOff size={33} />}</div></div><h2>{starting ? 'Conectando micrófono…' : listening ? 'Te estamos escuchando.' : voiceFailed ? 'No se pudo activar la escucha.' : 'Todo empieza con tu voz.'}</h2><p>{listening ? `Probá decir «${commands[0]?.phrases[language][0]}».` : voiceFailed ? message : 'Activá el micrófono. Decí un comando. Así de simple.'}</p><button className="mic-button" disabled={!ready} onClick={() => void toggleMic()}>{listening ? <MicOff size={17} /> : <Mic size={17} />}{starting ? 'Cancelar conexión' : listening ? 'Desactivar micrófono' : 'Activar micrófono'}</button><span className="permission-note"><ShieldCheck size={13} />Vos decidís cuándo te escuchamos.</span>{voiceFailed && <button className="mic-diagnose" onClick={() => setPanel('settings')}>Probar micrófono en Configuración</button>}</div>
             <div className="voice-bottom"><div className="wave" aria-hidden="true">{Array.from({ length: 39 }, (_, i) => <i key={i} style={{ height: `${5 + ((i * 17 + 9) % 24)}px`, animationDelay: `${i * .06}s` }} />)}</div><span>{listening ? 'Micrófono activo' : 'Micrófono en espera'}</span><span className="status-dot" /></div>
           </section>
           <div className="status-message" role="status">{message}</div>
