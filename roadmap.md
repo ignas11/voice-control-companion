@@ -13,3 +13,7 @@
 - [x] Confirmar el reconocimiento real en la computadora del usuario: funciona en Google Chrome; Opera no reconoce voz.
 - [x] Avisar de inmediato en Opera que hay que abrir la app en Google Chrome.
 - [x] Guardar idioma, micrófono y volumen entre sesiones.
+
+- [x] Explicar las opciones de actualización: página, ayudante de Windows y ambos.
+- [ ] Agregar aviso superior de nuevas versiones con resumen, actualizar y posponer; espera la elección de alcance del usuario.
+- [ ] Definir la actualización del ayudante instalado: espera la elección de alcance del usuario; no reemplazar archivos de Windows sin confirmación.
