@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { connectionTimeout, connectionTimeoutMessage, createVoiceSession, type Recognition } from '../lib/voice-session';
+import { connectionTimeout, connectionTimeoutMessage, createVoiceSession, unsupportedBrowserMessage, voiceUnsupportedReason, type Recognition } from '../lib/voice-session';
 function setup() {
   vi.useFakeTimers();
   const instance: Recognition = { lang: 'es-AR', continuous: true, interimResults: false, onstart: null, onend: null, onerror: null, onresult: null, start: vi.fn(), abort: vi.fn() };
@@ -39,5 +39,12 @@ describe('conexión del micrófono', () => {
   it('libera el botón si iniciar arroja un error', () => {
     const { instance, callbacks, session } = setup(); vi.mocked(instance.start).mockImplementation(() => { throw new Error('failed'); }); session.start();
     expect(callbacks.state).toHaveBeenLastCalledWith('idle'); expect(callbacks.message).toHaveBeenLastCalledWith('No se pudo iniciar el micrófono. Volvé a intentar.');
+  });
+  it('avisa de inmediato en Opera, aunque el navegador diga tener reconocimiento', () => {
+    expect(voiceUnsupportedReason('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 OPR/115.0.0.0', true)).toBe(unsupportedBrowserMessage);
+  });
+  it('deja activar en Chrome y avisa cuando no hay reconocimiento', () => {
+    const chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
+    expect(voiceUnsupportedReason(chrome, true)).toBeNull(); expect(voiceUnsupportedReason(chrome, false)).toContain('Google Chrome');
   });
 });

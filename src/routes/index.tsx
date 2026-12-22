@@ -4,7 +4,7 @@ import { ArrowDown, ArrowRight, ArrowUp, AudioLines, Check, ChevronRight, Circle
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { MicrophoneSettings } from '@/components/microphone-settings';
-import { createVoiceSession, type Recognition } from '@/lib/voice-session';
+import { createVoiceSession, voiceUnsupportedReason, type Recognition } from '@/lib/voice-session';
 import { applyCommand, commands, languages, matchCommand, type Action, type Language, type Playback } from '@/lib/voice-commands';
 
 export const Route = createFileRoute('/')({
@@ -61,7 +61,8 @@ function Index() {
     setVoiceFailed(false);
     if (listening || starting) { session.current?.stop(); session.current = null; setMessage('Micrófono desactivado. Podés volver a activarlo cuando quieras.'); return; }
     const w = window as VoiceWindow; const Constructor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-    if (!Constructor) { setMessage('Este navegador no permite reconocimiento de voz. Probá en Chrome o Edge para Windows.'); return; }
+    const unsupported = voiceUnsupportedReason(navigator.userAgent, Boolean(Constructor));
+    if (unsupported || !Constructor) { setMessage(unsupported ?? ''); setVoiceFailed(true); return; }
     session.current?.stop();
     try {
       const instance = new Constructor(); instance.lang = languages[language].locale; instance.continuous = true; instance.interimResults = false;

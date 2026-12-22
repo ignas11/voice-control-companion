@@ -1,6 +1,12 @@
 export type Recognition = { lang: string; continuous: boolean; interimResults: boolean; onstart: (() => void) | null; onend: (() => void) | null; onerror: ((event: { error: string }) => void) | null; onresult: ((event: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; [key: number]: { transcript: string } }> }) => void) | null; start: () => void; abort: () => void };
 export const connectionTimeout = 10_000;
-export const connectionTimeoutMessage = 'El micrófono no respondió. Permití el acceso en los permisos del sitio y volvé a intentar. Si estás en la vista previa, abrí la app en otra pestaña de Chrome o Edge.';
+export const connectionTimeoutMessage = 'El micrófono no respondió. Permití el acceso en los permisos del sitio y volvé a intentar. Si no estás en Google Chrome, copiá el enlace y abrilo ahí.';
+export const unsupportedBrowserMessage = 'Estás usando Opera, y Opera no puede reconocer comandos de voz aunque el micrófono funcione. Copiá el enlace de esta página y abrilo en Google Chrome; ahí tocá «Activar micrófono».';
+export function voiceUnsupportedReason(userAgent: string, hasRecognition: boolean): string | null {
+  if (/\bOPR\/|\bOpera\b/.test(userAgent)) return unsupportedBrowserMessage;
+  if (!hasRecognition) return 'Este navegador no puede reconocer comandos de voz. Copiá el enlace de esta página y abrilo en Google Chrome.';
+  return null;
+}
 export function createVoiceSession(instance: Recognition, callbacks: { state: (state: 'starting' | 'listening' | 'idle') => void; message: (message: string) => void; phrase: (phrase: string) => void; failed?: () => void }) {
   let stopped = false;
   let active = false;
