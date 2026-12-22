@@ -12,6 +12,19 @@ Continue developing this project in the [Lovable editor](https://lovable.dev/pro
 - **Stay in sync**: every change made in Lovable is committed straight to this repository.
 - **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
+## Ayudante para Windows
+
+La página controla su propio audio de prueba. Para subir o bajar el volumen real de la
+computadora, silenciar/reactivar y pausar o reanudar música y películas, usá el ayudante
+local de la carpeta `windows/`:
+
+1. Descargá y extraé el ZIP `vox-windows.zip` (o copiá la carpeta `windows/`).
+2. Ejecutá `Iniciar-Vox.cmd`. Aceptá el desbloqueo y la autorización del firewall.
+3. Pegá en la app la clave que muestra la ventana, en **Conectar con Windows**.
+
+El ayudante escucha solo en `127.0.0.1` y exige la clave de la sesión; no expone un control
+del sistema sin autenticación.
+
 ## Development
 
 Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
