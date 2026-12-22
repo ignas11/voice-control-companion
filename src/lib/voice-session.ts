@@ -34,11 +34,11 @@ export function createVoiceSession(instance: Recognition, callbacks: { state: (s
     if (stopped) return;
     if (event.error === 'no-speech' && active) { callbacks.message('No escuché un comando. Acercate al micrófono y volvé a intentar.'); return; }
     fail(event.error === 'not-allowed' || event.error === 'service-not-allowed'
-      ? 'No se permitió el micrófono. Permití el acceso en los permisos del sitio. Si estás en la vista previa, probá abrir la app en otra pestaña de Chrome o Edge.'
+      ? 'No se permitió el micrófono. Permití el acceso en los permisos del sitio. Si estás en la vista previa, probá abrir la app en Google Chrome.'
       : event.error === 'audio-capture' ? 'No se pudo capturar tu voz. Revisá que el micrófono esté conectado y probalo en Configuración.'
-      : event.error === 'network' ? 'Falló la conexión del reconocimiento de voz. Revisá internet y volvé a intentar en Chrome o Edge.'
-      : 'El reconocimiento no está disponible. Volvé a activar el micrófono en Chrome o Edge.');
+      : event.error === 'network' ? 'Falló la conexión del reconocimiento de voz. Revisá internet y volvé a intentar en Google Chrome.'
+      : 'El reconocimiento no está disponible. Volvé a activar el micrófono en Google Chrome.');
   };
-  instance.onend = () => { if (stopped) return; if (active) start(); else fail('El reconocimiento se cerró antes de empezar a escuchar. Probá el micrófono en Configuración: si ahí escuchás tu voz, la captura funciona y lo que falla es el reconocimiento. Abrí la app en otra pestaña de Chrome o Edge y volvé a intentar.'); };
+  instance.onend = () => { if (stopped) return; if (active) start(); else fail('El reconocimiento se cerró antes de empezar a escuchar. Probá el micrófono en Configuración: si ahí escuchás tu voz, la captura funciona y lo que falla es el reconocimiento. Abrí la app en Google Chrome y volvé a intentar.'); };
   return { start, stop };
 }

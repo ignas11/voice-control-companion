@@ -41,7 +41,7 @@ export function MicrophoneSettings({ selected, onSelect, onTestStart }: { select
   useEffect(() => {
     mounted.current = true;
     const media = navigator.mediaDevices;
-    if (!media?.getUserMedia) { setNotice('Este navegador no permite acceder al micrófono. Abrí la app en Chrome o Edge.'); return; }
+    if (!media?.getUserMedia) { setNotice('Este navegador no permite acceder al micrófono. Abrí la app en Google Chrome.'); return; }
     const refresh = () => { void listDevices().catch(() => { if (mounted.current) setNotice('No se pudo actualizar la lista de micrófonos.'); }); };
     refresh(); media.addEventListener('devicechange', refresh);
     return () => { mounted.current = false; dispose(false); if (url.current) URL.revokeObjectURL(url.current); media.removeEventListener('devicechange', refresh); };
