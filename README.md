@@ -1,14 +1,16 @@
-# Welcome to your Lovable project
+# Voice Control Companion
+
+quiero hacer una app para computadora que por el microfono me pueda pausar subir bajar el volumen y cosas asi cuando estoy viendo una pelicula/serie o cuando yo este jugando a un juego que no me haga falta salir sino que con la voz con algunos comandos pueda bajar el volumen o pausar lo que este haciendo, lo pense como una idea cuando estas lejos del teclado tipo ya estas acostado y no te queres parar y no tenes control y que tambien tenga diferentes lenguajes que con los distintos lenguajes tengas sus comandos
 
 This project was built with [Lovable](https://lovable.dev).
 
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/6800146f-c925-44f9-bf74-e1dec0616cd1).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +22,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
