@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## App architecture
+- Use TanStack Start file-based routing and client-side Web Speech/Web Audio for the web prototype; operating-system control is outside the browser's scope.
+- Keep command matching and playback transitions in a client-safe module so all input paths use the same tested rules.

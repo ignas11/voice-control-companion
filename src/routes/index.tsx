@@ -1,23 +1,112 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from '@tanstack/react-router';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowRight, ArrowUp, AudioLines, Check, ChevronRight, CircleHelp, Command, Globe2, Headphones, LayoutDashboard, Mic, MicOff, Monitor, MoreHorizontal, Pause, Play, Settings2, ShieldCheck, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { applyCommand, commands, languages, matchCommand, type Action, type Language, type Playback } from '@/lib/voice-commands';
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute('/')({
+  head: () => ({ meta: [ { title: 'Vox — Tu voz tiene el control' }, { name: 'description', content: 'Probá el control por voz de audio: pausá, reanudá y ajustá el volumen con comandos en español, inglés y portugués.' }, { property: 'og:title', content: 'Vox — Tu voz tiene el control' }, { property: 'og:description', content: 'Tu espacio para probar comandos de voz, sin tocar el teclado.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' } ] }),
   component: Index,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+type Recognition = { lang: string; continuous: boolean; interimResults: boolean; onstart: (() => void) | null; onend: (() => void) | null; onerror: ((event: { error: string }) => void) | null; onresult: ((event: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; [key: number]: { transcript: string } }> }) => void) | null; start: () => void; abort: () => void };
+type VoiceWindow = Window & { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
+const actionIcons = { pause: Pause, play: Play, up: ArrowUp, down: ArrowDown, mute: VolumeX, unmute: Volume2 };
 function Index() {
+  const [language, setLanguage] = useState<Language>('es');
+  const [ready, setReady] = useState(false);
+  const [supported, setSupported] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [message, setMessage] = useState('Activá el micrófono y decí tu primer comando.');
+  const [playback, setPlayback] = useState<Playback>({ playing: false, volume: 50, muted: false });
+  const [history, setHistory] = useState<{ phrase: string; label: string; time: string }[]>([]);
+  const [panel, setPanel] = useState<'commands' | 'settings' | 'help' | 'windows' | null>(null);
+  const [input, setInput] = useState('');
+  const recognition = useRef<Recognition | null>(null);
+  const wanted = useRef(false);
+  const audio = useRef<{ context: AudioContext; gain: GainNode } | null>(null);
+  useEffect(() => {
+    setReady(true);
+    const w = window as VoiceWindow;
+    setSupported(Boolean(w.SpeechRecognition ?? w.webkitSpeechRecognition));
+    return () => { wanted.current = false; recognition.current?.abort(); void audio.current?.context.close(); };
+  }, []);
+  useEffect(() => {
+    if (audio.current) audio.current.gain.gain.setTargetAtTime(playback.playing && !playback.muted ? playback.volume / 100 * 0.07 : 0, audio.current.context.currentTime, 0.08);
+  }, [playback]);
+  async function ensureAudio() {
+    if (!audio.current) {
+      const context = new AudioContext();
+      const gain = context.createGain(); gain.gain.value = 0; gain.connect(context.destination);
+      [174.61, 261.63, 349.23].forEach(frequency => { const oscillator = context.createOscillator(); oscillator.frequency.value = frequency; oscillator.connect(gain); oscillator.start(); });
+      audio.current = { context, gain };
+    }
+    await audio.current.context.resume();
+  }
+  function execute(action: Action, phrase: string) {
+    setPlayback(state => applyCommand(state, action));
+    const label = commands.find(c => c.action === action)?.label ?? '';
+    setHistory(items => [{ phrase, label, time: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) }, ...items].slice(0, 20));
+    setMessage(`Comando reconocido: ${label.toLowerCase()}.`);
+  }
+  function process(phrase: string) {
+    const action = matchCommand(phrase, language);
+    if (action) execute(action, phrase);
+    else setMessage(`No reconocí «${phrase}». Probá uno de los comandos de abajo.`);
+  }
+  async function toggleMic() {
+    if (listening || starting) { wanted.current = false; recognition.current?.abort(); setListening(false); setStarting(false); setMessage('Micrófono desactivado. Podés volver a activarlo cuando quieras.'); return; }
+    const w = window as VoiceWindow; const Constructor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+    if (!Constructor) { setMessage('Este navegador no permite reconocimiento de voz. Probá en Chrome o Edge para Windows.'); return; }
+    try { await ensureAudio(); } catch { setMessage('No se pudo iniciar el audio. Revisá los permisos del navegador.'); return; }
+    const instance = new Constructor(); recognition.current = instance; instance.lang = languages[language].locale; instance.continuous = true; instance.interimResults = false;
+    wanted.current = true; setStarting(true); setMessage('Permití el acceso al micrófono en tu navegador.');
+    instance.onstart = () => { setStarting(false); setListening(true); setMessage('Te escucho. Decí un comando del idioma seleccionado.'); };
+    instance.onresult = event => { for (let i = event.resultIndex; i < event.results.length; i++) { const result = event.results[i]; if (result?.isFinal && result[0]) process(result[0].transcript); } };
+    instance.onerror = event => { if (event.error === 'no-speech') { setMessage('No escuché un comando. Acercate al micrófono y volvé a intentar.'); return; } wanted.current = false; setStarting(false); setListening(false); setMessage(event.error === 'not-allowed' || event.error === 'service-not-allowed' ? 'No se permitió el micrófono. Revisá los permisos de este sitio en tu navegador.' : 'El reconocimiento no está disponible. Revisá tu conexión y volvé a activar el micrófono.'); };
+    instance.onend = () => { if (wanted.current) { try { instance.start(); } catch { wanted.current = false; setListening(false); setStarting(false); } } else { setListening(false); setStarting(false); } };
+    try { instance.start(); } catch { wanted.current = false; setStarting(false); setMessage('No se pudo iniciar el micrófono. Volvé a intentar.'); }
+  }
+  function changeLanguage(value: string) { if (value !== 'es' && value !== 'en' && value !== 'pt') return; wanted.current = false; recognition.current?.abort(); setListening(false); setStarting(false); setLanguage(value); setMessage('Idioma actualizado. Activá el micrófono para probar los nuevos comandos.'); }
+  async function demoAction(action: Action) { try { await ensureAudio(); execute(action, commands.find(c => c.action === action)?.phrases[language][0] ?? action); } catch { setMessage('No se pudo reproducir el audio de prueba.'); } }
+  const languagePicker = <Select value={language} onValueChange={changeLanguage}><SelectTrigger aria-label="Idioma de los comandos" className="language-select"><Globe2 size={16} /><SelectValue /></SelectTrigger><SelectContent>{Object.entries(languages).map(([key, item]) => <SelectItem key={key} value={key}>{item.label}</SelectItem>)}</SelectContent></Select>;
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="app-shell">
+      <aside className="sidebar">
+        <a className="brand" href="/" aria-label="Vox inicio"><AudioLines size={30} strokeWidth={2.7} /><span>vox<span className="brand-dot">.</span></span></a>
+        <span className="sidebar-label">TU ESPACIO</span>
+        <nav aria-label="Navegación principal">
+          <button className={!panel ? 'nav-item active' : 'nav-item'} onClick={() => setPanel(null)}><LayoutDashboard size={19} />Panel de control<span className="nav-dot" /></button>
+          <button className="nav-item" onClick={() => setPanel('commands')}><Command size={19} />Comandos de voz</button>
+          <button className="nav-item" onClick={() => setPanel('settings')}><Settings2 size={19} />Configuración</button>
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="desktop-promo"><div className="promo-icon"><Monitor size={20} /><span>PRÓXIMAMENTE</span></div><h3>Más allá del navegador.</h3><p>Tu voz, al mando de Windows.</p><button onClick={() => setPanel('windows')}>Conocer la versión de escritorio<ArrowRight size={15} /></button></div>
+          <button className="nav-item help-nav" onClick={() => setPanel('help')}><CircleHelp size={19} />Ayuda y primeros pasos<ArrowUp size={14} /></button>
+          <div className="sidebar-footer"><span className="mini-brand">vox.</span><span>Versión web · 0.1</span></div>
+        </div>
+      </aside>
+      <div className="workspace">
+        <header className="topbar"><div className="breadcrumb">Tu espacio <ChevronRight size={13} /><span>Panel de control</span></div><div className="topbar-right"><span className="web-badge"><span />Prueba web</span><button className="icon-button" aria-label="Abrir ayuda" onClick={() => setPanel('help')}><CircleHelp size={20} /></button><div className="avatar">IG</div></div></header>
+        <main>
+          <div className="page-heading"><div><div className="eyebrow">MENOS TECLADO. MÁS COMODIDAD.</div><h1>Tu voz tiene el control<span>.</span></h1><p>Ponete cómodo. Nosotros escuchamos.</p></div>{languagePicker}</div>
+          <section className={`voice-card ${listening ? 'is-listening' : ''}`} aria-label="Control del micrófono">
+            <div className="voice-top"><span className="voice-tag"><span />{listening ? 'ESCUCHA ACTIVADA' : 'LISTO CUANDO VOS ESTÉS'}</span><span className="voice-version">CONTROL POR VOZ <AudioLines size={15} /></span></div>
+            <div className="voice-center"><div className="mic-orbit"><div className="mic-core">{listening ? <Mic size={36} /> : <MicOff size={33} />}</div></div><h2>{listening ? 'Te estamos escuchando.' : 'Todo empieza con tu voz.'}</h2><p>{listening ? `Probá decir «${commands[0]?.phrases[language][0]}».` : 'Activá el micrófono. Decí un comando. Así de simple.'}</p><button className="mic-button" disabled={!ready || starting} onClick={() => void toggleMic()}>{listening ? <MicOff size={17} /> : <Mic size={17} />}{starting ? 'Conectando micrófono…' : listening ? 'Desactivar micrófono' : 'Activar micrófono'}</button><span className="permission-note"><ShieldCheck size={13} />Vos decidís cuándo te escuchamos.</span></div>
+            <div className="voice-bottom"><div className="wave" aria-hidden="true">{Array.from({ length: 39 }, (_, i) => <i key={i} style={{ height: `${5 + ((i * 17 + 9) % 24)}px`, animationDelay: `${i * .06}s` }} />)}</div><span>{listening ? 'Micrófono activo' : 'Micrófono en espera'}</span><span className="status-dot" /></div>
+          </section>
+          <div className="status-message" role="status">{message}</div>
+          <div className="content-grid">
+            <section className="commands-section"><div className="section-heading"><div><h2>Decilo. Y listo.</h2><p>Pequeñas palabras, grandes comodidades.</p></div><span className="count-badge">6 comandos</span></div><div className="command-grid">{commands.map(command => { const Icon = actionIcons[command.action]; return <button className="command-card" key={command.action} onClick={() => void demoAction(command.action)} aria-label={`Probar ${command.label.toLowerCase()}`}><div className="command-card-top"><span className="command-icon"><Icon size={18} /></span><ArrowRight className="command-arrow" size={16} /></div><h3>“{command.phrases[language][0]}”</h3><p>{command.description}</p><span className="command-type">{command.action === 'up' || command.action === 'down' || command.action === 'mute' || command.action === 'unmute' ? 'VOLUMEN' : 'REPRODUCCIÓN'}</span></button>; })}</div><p className="command-footnote"><Sparkles size={14} />También podés hacer clic en un comando para probarlo.</p></section>
+            <section className="demo-card"><div className="demo-heading"><h2>Probá cómo se siente</h2><Headphones size={18} /></div><p>Un espacio de prueba, antes de dar el salto.</p><div className={`audio-art ${playback.playing ? 'playing' : ''}`}><div className="art-ring ring-one"/><div className="art-ring ring-two"/><div className="art-ring ring-three"/><AudioLines size={38} /><span>A LITTLE MOMENT OF CALM</span></div><div className="track-title">Un momento de calma<span>Audio de prueba · Tono ambiental</span></div><div className="player-controls"><button className="play-button" aria-label={playback.playing ? 'Pausar audio de prueba' : 'Reproducir audio de prueba'} onClick={() => void demoAction(playback.playing ? 'pause' : 'play')}>{playback.playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}</button><span className="play-state">{playback.playing ? 'Reproduciendo' : 'En pausa'}</span><button className="icon-button" aria-label={playback.muted ? 'Activar sonido de prueba' : 'Silenciar audio de prueba'} onClick={() => void demoAction(playback.muted ? 'unmute' : 'mute')}>{playback.muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button></div><div className="volume-control"><input aria-label="Volumen de prueba" type="range" min="0" max="100" value={playback.volume} onChange={e => setPlayback(state => ({ ...state, volume: Number(e.target.value) }))} /><span data-testid="volume-value">{playback.muted ? 'Silencio' : `${playback.volume}%`}</span></div><div className="demo-note"><span /><p>Los comandos controlan este audio.<br />No otras apps de tu computadora.</p></div></section>
+          </div>
+          <section className="activity"><div className="section-heading"><h2>Tu voz, en acción</h2><button className="text-button" disabled={!history.length} onClick={() => setHistory([])}>Limpiar historial</button></div>{history.length ? <div className="activity-list">{history.slice(0, 4).map((item, i) => <div className="activity-row" key={`${item.time}-${i}`}><span className="activity-check"><Check size={14} /></span><strong>“{item.phrase}”</strong><span>{item.label}</span><time>{item.time}</time></div>)}</div> : <div className="empty-activity"><span className="empty-icon"><AudioLines size={22} /></span><div><h3>Tu primer comando está por llegar.</h3><p>Cuando uses tu voz, vas a ver la actividad acá.</p></div><MoreHorizontal size={21} /></div>}</section>
+          <div className="bottom-note"><Monitor size={17} /><p>Esto es solo el comienzo. El control de películas, juegos y Windows llegará con la versión de escritorio.</p><button onClick={() => setPanel('windows')} aria-label="Más sobre la versión de escritorio"><ArrowRight size={18} /></button></div>
+          <footer className="main-footer"><span>Hecho para que no tengas que levantarte.</span><span>Tu comodidad, en tus palabras.</span></footer>
+        </main>
+      </div>
+      <Dialog open={panel !== null} onOpenChange={open => !open && setPanel(null)}><DialogContent className="info-dialog"><DialogTitle>{panel === 'commands' ? 'Comandos de voz' : panel === 'settings' ? 'Configuración de la prueba' : panel === 'windows' ? 'El próximo paso: Windows' : 'Empezá con tu voz'}</DialogTitle><DialogDescription>{panel === 'commands' ? 'Decí la frase exacta en el idioma seleccionado. Los comandos afectan solo el audio de prueba.' : panel === 'settings' ? 'Los ajustes duran esta sesión. Podés cambiar los permisos del micrófono desde tu navegador.' : panel === 'windows' ? 'La versión web es el primer paso. Todavía no hay una aplicación de escritorio para descargar.' : 'Usá Chrome o Edge en Windows, permití el micrófono y mantené esta pestaña abierta. El reconocimiento puede necesitar conexión a internet.'}</DialogDescription>{panel === 'commands' ? <><div className="dialog-commands">{commands.map(c => <div key={c.action}><span>{c.label}</span><strong>“{c.phrases[language][0]}”</strong></div>)}</div><form className="text-test" onSubmit={e => { e.preventDefault(); if (input.trim()) { process(input); setPanel(null); setInput(''); } }}><label htmlFor="phrase">¿Sin micrófono? Probá escribir un comando.</label><div><input id="phrase" value={input} onChange={e => setInput(e.target.value)} placeholder={commands[0]?.phrases[language][0]} /><button type="submit" aria-label="Probar comando escrito"><ArrowRight size={18} /></button></div></form></> : panel === 'settings' ? <div className="settings-content"><label>Idioma de los comandos</label>{languagePicker}<p>{ready && !supported ? 'Tu navegador no ofrece reconocimiento de voz. Usá Chrome o Edge.' : 'Activá el micrófono desde el panel para comprobar su disponibilidad.'}</p><button className="secondary-button" onClick={() => { wanted.current = false; recognition.current?.abort(); setListening(false); setStarting(false); setPlayback({ playing: false, volume: 50, muted: false }); setHistory([]); setPanel(null); setMessage('Prueba reiniciada. El micrófono está desactivado.'); }}>Reiniciar prueba</button></div> : panel === 'windows' ? <div className="dialog-explainer"><Monitor size={32} /><h3>Una app instalada, más posibilidades.</h3><p>El objetivo es controlar el volumen de Windows y la reproducción de otras aplicaciones, incluso lejos del teclado. Pausar juegos dependerá de lo que permita cada juego.</p><p>Primero probamos que los comandos sean cómodos y que el micrófono te entienda. Esta web no modifica el volumen de Windows.</p><button className="secondary-button" onClick={() => setPanel(null)}>Volver a la prueba</button></div> : <ol className="help-steps"><li><strong>1. Iniciá el audio de prueba.</strong><p>Tocá el botón de reproducción en la tarjeta de audio.</p></li><li><strong>2. Activá el micrófono.</strong><p>Aceptá el permiso que muestra tu navegador. Si lo bloqueaste, revisá los permisos del sitio.</p></li><li><strong>3. Decí “pausar” o “bajar volumen”.</strong><p>Elegí el idioma correcto y usá las frases de las tarjetas. Si falla el reconocimiento, podés probarlas con un clic.</p></li><li><strong>4. Desactivá el micrófono al terminar.</strong><p>No se escuchan comandos cuando lo desactivás o cerrás esta página.</p></li></ol>}</DialogContent></Dialog>
     </div>
   );
 }
