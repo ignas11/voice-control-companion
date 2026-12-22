@@ -3,8 +3,8 @@ import { z } from 'zod';
 // Each published release has its own version and a short, current summary.
 export const currentRelease = {
   web: {
-    version: '0.2.0',
-    notes: ['Aviso de nuevas versiones arriba del panel.', 'Podés actualizar o dejarlo para más tarde.', 'Las novedades distinguen la página del ayudante de Windows.'],
+    version: '0.2.1',
+    notes: ['Nuevo modo oscuro para usar Vox con menos brillo.', 'Botón de sol o luna arriba para cambiar de apariencia.', 'Tu elección de modo se conserva al volver a abrir la página.'],
   },
   windows: {
     version: '0.2.0',

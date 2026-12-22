@@ -6,6 +6,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { MicrophoneSettings } from '@/components/microphone-settings';
 import { WindowsSettings } from '@/components/windows-settings';
 import { UpdateNotice } from '@/components/update-notice';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { currentRelease } from '@/lib/releases';
 import { loadPreferences, savePreferences } from '@/lib/preferences';
 import { loadWindowsToken, sendWindowsCommand } from '@/lib/windows-bridge';
 import { createVoiceSession, voiceUnsupportedReason, type Recognition } from '@/lib/voice-session';
@@ -117,11 +119,11 @@ function Index() {
         <div className="sidebar-bottom">
           <div className="desktop-promo"><div className="promo-icon"><Monitor size={20} /><span>WINDOWS</span></div><h3>Más allá del navegador.</h3><p>Tu voz, al mando de Windows.</p><button onClick={() => setPanel('windows')}>Conectar con Windows<ArrowRight size={15} /></button></div>
           <button className="nav-item help-nav" onClick={() => setPanel('help')}><CircleHelp size={19} />Ayuda y primeros pasos<ArrowUp size={14} /></button>
-          <div className="sidebar-footer"><span className="mini-brand">vox.</span><span>Versión web · 0.2.0</span></div>
+          <div className="sidebar-footer"><span className="mini-brand">vox.</span><span>Versión web · {currentRelease.web.version}</span></div>
         </div>
       </aside>
       <div className="workspace">
-        <header className="topbar"><div className="breadcrumb">Tu espacio <ChevronRight size={13} /><span>Panel de control</span></div><div className="topbar-right"><button className="icon-button" aria-label="Abrir configuración de audio" onClick={() => setPanel('settings')}><Settings2 size={20} /></button><span className="web-badge"><span />{windowsConnected ? 'Windows conectado' : 'Prueba web'}</span><button className="icon-button" aria-label="Abrir ayuda" onClick={() => setPanel('help')}><CircleHelp size={20} /></button><div className="avatar">IG</div></div></header>
+        <header className="topbar"><div className="breadcrumb">Tu espacio <ChevronRight size={13} /><span>Panel de control</span></div><div className="topbar-right"><ThemeToggle /><button className="icon-button" aria-label="Abrir configuración de audio" onClick={() => setPanel('settings')}><Settings2 size={20} /></button><span className="web-badge"><span />{windowsConnected ? 'Windows conectado' : 'Prueba web'}</span><button className="icon-button" aria-label="Abrir ayuda" onClick={() => setPanel('help')}><CircleHelp size={20} /></button><div className="avatar">IG</div></div></header>
         <UpdateNotice token={windowsToken} connected={windowsConnected} onConnectionChange={setWindowsConnected} onBeforeUpdate={() => { session.current?.stop(); session.current = null; setListening(false); setStarting(false); setPlayback(state => ({ ...state, playing: false })); }} />
         <main>
           <div className="page-heading"><div><div className="eyebrow">MENOS TECLADO. MÁS COMODIDAD.</div><h1>Tu voz tiene el control<span>.</span></h1><p>Ponete cómodo. Nosotros escuchamos.</p></div>{languagePicker}</div>
