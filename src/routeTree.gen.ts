@@ -10,33 +10,76 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicReleaseRouteImport } from './routes/api/public/release'
+import { Route as ApiPublicWindowsPackageRouteImport } from './routes/api/public/windows-package'
+import { Route as ApiPublicWindowsReleaseRouteImport } from './routes/api/public/windows-release'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicReleaseRoute = ApiPublicReleaseRouteImport.update({
+  id: '/api/public/release',
+  path: '/api/public/release',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicWindowsPackageRoute = ApiPublicWindowsPackageRouteImport.update({
+  id: '/api/public/windows-package',
+  path: '/api/public/windows-package',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicWindowsReleaseRoute = ApiPublicWindowsReleaseRouteImport.update({
+  id: '/api/public/windows-release',
+  path: '/api/public/windows-release',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/release': typeof ApiPublicReleaseRoute
+  '/api/public/windows-package': typeof ApiPublicWindowsPackageRoute
+  '/api/public/windows-release': typeof ApiPublicWindowsReleaseRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/release': typeof ApiPublicReleaseRoute
+  '/api/public/windows-package': typeof ApiPublicWindowsPackageRoute
+  '/api/public/windows-release': typeof ApiPublicWindowsReleaseRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/release': typeof ApiPublicReleaseRoute
+  '/api/public/windows-package': typeof ApiPublicWindowsPackageRoute
+  '/api/public/windows-release': typeof ApiPublicWindowsReleaseRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/api/public/release'
+    | '/api/public/windows-package'
+    | '/api/public/windows-release'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/api/public/release'
+    | '/api/public/windows-package'
+    | '/api/public/windows-release'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/public/release'
+    | '/api/public/windows-package'
+    | '/api/public/windows-release'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicReleaseRoute: typeof ApiPublicReleaseRoute
+  ApiPublicWindowsPackageRoute: typeof ApiPublicWindowsPackageRoute
+  ApiPublicWindowsReleaseRoute: typeof ApiPublicWindowsReleaseRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +91,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/release': {
+      id: '/api/public/release'
+      path: '/api/public/release'
+      fullPath: '/api/public/release'
+      preLoaderRoute: typeof ApiPublicReleaseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/windows-package': {
+      id: '/api/public/windows-package'
+      path: '/api/public/windows-package'
+      fullPath: '/api/public/windows-package'
+      preLoaderRoute: typeof ApiPublicWindowsPackageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/windows-release': {
+      id: '/api/public/windows-release'
+      path: '/api/public/windows-release'
+      fullPath: '/api/public/windows-release'
+      preLoaderRoute: typeof ApiPublicWindowsReleaseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicReleaseRoute: ApiPublicReleaseRoute,
+  ApiPublicWindowsPackageRoute: ApiPublicWindowsPackageRoute,
+  ApiPublicWindowsReleaseRoute: ApiPublicWindowsReleaseRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

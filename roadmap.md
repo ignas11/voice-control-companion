@@ -15,5 +15,6 @@
 - [x] Guardar idioma, micrófono y volumen entre sesiones.
 
 - [x] Explicar las opciones de actualización: página, ayudante de Windows y ambos.
-- [ ] Agregar aviso superior de nuevas versiones con resumen, actualizar y posponer; espera la elección de alcance del usuario.
-- [ ] Definir la actualización del ayudante instalado: espera la elección de alcance del usuario; no reemplazar archivos de Windows sin confirmación.
+- [x] Agregar y comprobar aviso superior de nuevas versiones de la página con resumen, actualizar y posponer, recarga y conservación de ajustes.
+- [x] Preparar y comprobar el flujo de actualización del ayudante desde la app, con confirmación y descarga verificada; Chrome con ayudante simulado y pruebas PowerShell de verificación, reemplazo y restauración.
+- [ ] Publicar la primera versión con actualizaciones y comprobar el reemplazo real en Windows; espera publicación y prueba en la computadora del usuario.

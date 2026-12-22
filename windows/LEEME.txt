@@ -21,3 +21,13 @@ No necesitas abrir puertos del firewall ni dar acceso desde otras computadoras.
 
 Para terminar, cierra la ventana del ayudante o desactiva el microfono y cierra Vox.
 Esta es una primera version de prueba, no un instalador definitivo.
+
+ACTUALIZACIONES
+===============
+Desde la version 0.2.0, Vox muestra arriba las nuevas versiones y sus mejoras.
+Solo se actualiza el ayudante cuando tocas Actualizar Windows.
+Deja la ventana abierta: descarga desde el sitio oficial del proyecto, verifica
+el paquete y reinicia conservando la conexion. No abre puertos ni requiere
+administrador. El microfono se desactiva: activalo otra vez cuando termine.
+Necesita internet y que la nueva version este publicada, no solo guardada en GitHub.
+Las versiones anteriores sin actualizador requieren descargar este ZIP una vez.

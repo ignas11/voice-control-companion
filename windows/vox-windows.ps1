@@ -1,4 +1,6 @@
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'vox-updates.ps1')
+$restartAfterUpdate = $false
 
 $AudioSource = @'
 using System;
@@ -158,14 +160,15 @@ function Test-Authorized($context, [string]$token) {
     return Test-PairingToken $authorization.Substring(7) $token
 }
 
-$token = New-PairingToken
+$token = if ($env:VOX_PAIRING_TOKEN -match '^[a-f0-9]{64}$') { $env:VOX_PAIRING_TOKEN } else { New-PairingToken }
+Remove-Item Env:VOX_PAIRING_TOKEN -ErrorAction SilentlyContinue
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add('http://127.0.0.1:47653/')
 
 try {
     $listener.Start()
     Clear-Host
-    Write-Host 'VOX - AYUDANTE DE WINDOWS' -ForegroundColor Green
+    Write-Host "VOX - AYUDANTE DE WINDOWS $VoxWindowsVersion" -ForegroundColor Green
     Write-Host ''
     Write-Host 'Mantene esta ventana abierta mientras usas los comandos.' 
     Write-Host 'Copia esta clave en el panel Windows de la app:' 
@@ -189,7 +192,24 @@ try {
                 continue
             }
             if ($request.HttpMethod -eq 'GET' -and $request.Url.AbsolutePath -eq '/status') {
-                Send-Json $context 200 @{ application = 'Vox Windows'; version = 1 }
+                Send-Json $context 200 @{ application = 'Vox Windows'; version = 1; releaseVersion = $VoxWindowsVersion; supportsUpdates = $true }
+                continue
+            }
+            if ($request.HttpMethod -eq 'POST' -and $request.Url.AbsolutePath -eq '/update') {
+                if ($request.ContentLength64 -lt 1 -or $request.ContentLength64 -gt 256) {
+                    Send-Json $context 413 @{ ok = $false; error = 'invalid_update_request' }
+                    continue
+                }
+                $reader = New-Object IO.StreamReader($request.InputStream, $request.ContentEncoding)
+                try { $body = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+                try {
+                    $installed = Update-VoxWindows ([string]$body.version) $PSScriptRoot
+                    Send-Json $context 200 @{ ok = $true; releaseVersion = $installed }
+                    $restartAfterUpdate = $true
+                    break
+                } catch {
+                    Send-Json $context 400 @{ ok = $false; error = 'update_failed'; message = $_.Exception.Message }
+                }
                 continue
             }
             if ($request.HttpMethod -eq 'POST' -and $request.Url.AbsolutePath -eq '/command') {
@@ -232,5 +252,12 @@ try {
     $listener.Close()
     Write-Host ''
     Write-Host 'El ayudante de Windows se detuvo.'
-    Read-Host 'Presiona Enter para cerrar'
+    if ($restartAfterUpdate) {
+        # Only an update restart inherits this in-memory token; manual starts get a new one.
+        $env:VOX_PAIRING_TOKEN = $token
+        Start-Process -FilePath 'cmd.exe' -ArgumentList @('/c', ('"' + (Join-Path $PSScriptRoot 'Iniciar-Vox.cmd') + '"')) -WorkingDirectory $PSScriptRoot
+        Remove-Item Env:VOX_PAIRING_TOKEN -ErrorAction SilentlyContinue
+    } else {
+        Read-Host 'Presiona Enter para cerrar'
+    }
 }

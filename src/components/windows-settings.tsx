@@ -34,6 +34,7 @@ export function WindowsSettings({ token, connected, onTokenChange, onConnected }
 
   return <div className="windows-settings">
     <a className="secondary-button windows-download" href="/downloads/vox-windows.zip" download="vox-windows.zip"><Download size={17} />Descargar ayudante para Windows</a>
+    <p className="windows-update-note">Esta versión incluye actualizaciones desde la app. Cuando publiquemos mejoras, vas a ver arriba qué cambió y podrás aceptar o dejarlo para después. Dejá abierto el ayudante.</p>
     <ol className="windows-steps">
       <li><span>1</span><p><strong>Descargá y extraé el archivo.</strong> En Windows, usá «Extraer todo» antes de abrirlo.</p></li>
       <li><span>2</span><p><strong>Abrí Iniciar-Vox.cmd.</strong> Dejá abierta la ventana que muestra tu clave.</p></li>
